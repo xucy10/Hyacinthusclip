@@ -118,6 +118,14 @@ public record PatchEntry(
             if (!Files.isDirectory(targetDir)) {
                 Files.createDirectories(targetDir);
             }
+            // The output path can nest deeper than the target dir (e.g. the server
+            // patch writes versions/26.2/mili-26.2.jar under versions/). Creating
+            // only targetDir leaves the output file's parent missing, and
+            // Files.newOutputStream then fails with NoSuchFileException on any
+            // fresh install. Create the output file's own parent as well.
+            if (outputFile.getParent() != null) {
+                Files.createDirectories(outputFile.getParent());
+            }
 
             final ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
             Patch.patch(originalBytes, patchBytes, outputStream);
