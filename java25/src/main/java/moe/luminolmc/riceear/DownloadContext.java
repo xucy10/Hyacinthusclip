@@ -55,13 +55,13 @@ public record DownloadContext(byte[] hash, URL url, String fileName) {
         ) {
             fileChannel.transferFrom(source, 0, Long.MAX_VALUE);
         } catch (final IOException e) {
-            Riceear.logger.error(e, "Failed to download {}", this.fileName);
-            e.printStackTrace();
-            System.exit(1);
+            // Do not terminate here: callers rely on this failure to fall back to another
+            // download context (see Riceear.setupClasspath).
+            throw new IOException("Failed to download " + this.fileName + " from " + this.url, e);
         }
 
         if (!Util.isFileValid(outputFile, this.hash)) {
-            throw new IllegalStateException("Hash check failed for downloaded file " + this.fileName);
+            throw new IOException("Hash check failed for downloaded file " + this.fileName);
         }
     }
 }

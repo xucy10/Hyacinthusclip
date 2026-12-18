@@ -152,7 +152,7 @@ public final class Riceear {
                 try {
                     downloadContext.download(repoDir);
                 } catch (final IOException e) {
-                    System.out.println("Failed to download jar with auto matched download context! Trying using default download context");
+                    Riceear.logger.warn("Failed to download jar with auto matched download context! Trying using default download context", e);
                     downloadContext = getDownloadContextFromMojang(repoDir);
                 }
                 baseFile = downloadContext.getOutputFile(repoDir);
@@ -257,6 +257,19 @@ public final class Riceear {
                 line = Util.readResourceText("/META-INF/" + getDownloadContextFileName(true));
             } catch (IOException e1) {
                 throw Util.fail("Failed to read download-context file", e1);
+            }
+        }
+
+        // Util.readResourceText returns null instead of throwing when a resource is
+        // missing, so the fallback above never runs for an absent download-context-cn.
+        // Treat a null/blank result as "not found" and retry with the default context,
+        // otherwise mainland users fail at setupClasspath with
+        // "patches.list file found without a corresponding original-url file".
+        if ((line == null || line.isBlank()) && !ignoreCountry) {
+            try {
+                line = Util.readResourceText("/META-INF/" + getDownloadContextFileName(true));
+            } catch (final IOException e) {
+                throw Util.fail("Failed to read download-context file", e);
             }
         }
 
